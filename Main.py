@@ -1,33 +1,47 @@
-import os
+import streamlit as st
 import requests
 
-API_KEY = os.getenv("GEMINI_API_KEY")
+st.set_page_config(page_title="Jarvis AI", page_icon="🤖")
 
-url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent"
+st.title("🤖 Jarvis AI")
+st.write("Ask me anything!")
 
-question = input("You: ")
+API_KEY = st.secrets["GEMINI_API_KEY"]
 
-response = requests.post(
-    url,
-    headers={
-        "Content-Type": "application/json",
-        "X-goog-api-key": API_KEY
-    },
-    json={
-        "contents": [
-            {
-                "parts": [
-                    {"text": question}
-                ]
-            }
-        ]
-    }
+url = (
+    "https://generativelanguage.googleapis.com/v1beta/"
+    "models/gemini-2.5-flash:generateContent"
 )
 
-data = response.json()
+question = st.text_input("You:")
 
-try:
-    answer = data["candidates"][0]["content"]["parts"][0]["text"]
-    print("Jarvis:", answer)
-except:
-    print("Error:", data)
+if st.button("Ask Jarvis"):
+    if question:
+        response = requests.post(
+            url,
+            headers={
+                "Content-Type": "application/json",
+                "X-goog-api-key": API_KEY
+            },
+            json={
+                "contents": [
+                    {
+                        "parts": [
+                            {"text": question}
+                        ]
+                    }
+                ]
+            }
+        )
+
+        data = response.json()
+
+        try:
+            answer = data["candidates"][0]["content"]["parts"][0]["text"]
+            st.success("Jarvis:")
+            st.write(answer)
+        except Exception:
+            st.error("Something went wrong.")
+            st.write(data)
+    else:
+        st.warning("Please enter a question.")
