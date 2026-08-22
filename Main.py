@@ -4,7 +4,6 @@ import streamlit.components.v1 as components
 
 st.set_page_config(page_title="JARVIS OS", page_icon="🌐", layout="wide")
 
-# High-Tech Futuristic HUD Styling
 st.markdown("""
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;700&display=swap');
@@ -15,7 +14,6 @@ st.markdown("""
         font-family: 'Rajdhani', sans-serif;
     }
     
-    /* Glowing Title Effect */
     .title-container {
         text-align: center;
         padding: 20px;
@@ -44,7 +42,6 @@ st.markdown("""
         margin-top: 5px;
     }
     
-    /* Holographic Status Badge */
     .status-badge {
         display: inline-block;
         padding: 5px 15px;
@@ -58,7 +55,6 @@ st.markdown("""
         margin-top: 10px;
     }
     
-    /* Input Box Customization */
     .stTextInput > div > div > input {
         background-color: rgba(6, 20, 40, 0.8) !important;
         color: #00F0FF !important;
@@ -67,7 +63,6 @@ st.markdown("""
         box-shadow: 0 0 10px rgba(0, 240, 255, 0.2) !important;
     }
     
-    /* Chat Bubble Enhancements */
     [data-testid="stChatMessage"] {
         background: rgba(8, 28, 54, 0.6);
         border: 1px solid rgba(0, 240, 255, 0.2);
@@ -78,7 +73,6 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-# Main Visual Header
 st.markdown("""
     <div class="title-container">
         <h1 class="title">⚡ J.A.R.V.I.S ⚡</h1>
@@ -87,7 +81,6 @@ st.markdown("""
     </div>
 """, unsafe_allow_html=True)
 
-# Security Passcode
 if "authenticated" not in st.session_state:
     st.session_state.authenticated = False
 
@@ -101,8 +94,8 @@ if not st.session_state.authenticated:
             st.error("ACCESS DENIED: INVALID CLEARANCE")
     st.stop()
 
-# PERMANENT API KEY SETTING
-API_KEY = "AAPKI_GEMINI_API_KEY_YAHAN_PASTE_KAREIN"
+# Streamlit Secrets se Key Read karega
+API_KEY = st.secrets["GEMINI_API_KEY"]
 
 genai.configure(api_key=API_KEY)
 model = genai.GenerativeModel('gemini-1.5-flash')
@@ -110,7 +103,6 @@ model = genai.GenerativeModel('gemini-1.5-flash')
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-# Command Input Box
 user_query = st.chat_input("Initiate vocal or text command, Boss...")
 
 if user_query:
@@ -126,12 +118,10 @@ if user_query:
 
     st.session_state.messages.append({"role": "assistant", "content": reply})
 
-# Display Chat Stream
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         st.write(msg["content"])
 
-# High-Tech Deep Male Voice Output Script
 if st.session_state.messages and st.session_state.messages[-1]["role"] == "assistant":
     last_reply = st.session_state.messages[-1]["content"].replace("'", "\\'").replace("\n", " ")
     
@@ -141,10 +131,9 @@ if st.session_state.messages and st.session_state.messages[-1]["role"] == "assis
             window.speechSynthesis.cancel();
             var msg = new SpeechSynthesisUtterance('{last_reply}');
             msg.rate = 1.0;
-            msg.pitch = 0.8; // Deep Male Pitch
+            msg.pitch = 0.8;
             
             var voices = window.speechSynthesis.getVoices();
-            // Search for English Male Voice Core
             var maleVoice = voices.find(v => v.lang.includes('en') && (v.name.includes('Male') || v.name.includes('David') || v.name.includes('Google US English') || v.name.includes('Guy')));
             
             if (maleVoice) {{
