@@ -1,0 +1,138 @@
+import streamlit as st
+from google import genai
+from google.genai import types
+import PyPDF2
+
+# 1. Page Configuration
+st.set_page_config(page_title="Boss AI Assistant", layout="wide", page_icon="🎙️")
+
+st.title("🎙️ Aapka Personal Male AI Assistant (Boss Mode)")
+
+# 2. Sidebar - Authentication & Security
+st.sidebar.header("🔐 User Authentication & Settings")
+
+# Simple User Authentication
+USER_PASSWORD = "boss123"  # Aap apna secret password yahan change kar sakte hain
+auth_input = st.sidebar.text_input("Enter Passcode to Unlock App", type="password")
+
+if auth_input != USER_PASSWORD:
+    st.sidebar.error("❌ Invalid Passcode! Please authenticate first.")
+    st.warning("⚠️ Access Restricted! Enter the correct password in the sidebar to authenticate.")
+    st.stop()
+else:
+    st.sidebar.success("✅ Authenticated as Boss!")
+
+# API Key Config
+api_key = st.sidebar.text_input("Enter Gemini API Key", type="password")
+
+# Memory & Clear Options
+st.session_state.memory_on = st.sidebar.toggle("🧠 Memory ON/OFF", value=True)
+if st.sidebar.button("🧹 Clear Chat History"):
+    st.session_state.messages = []
+    st.rerun()
+
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+
+if not api_key:
+    st.info("👈 Shuru karne ke liye sidebar mein apni Gemini API Key daalein.")
+    st.stop()
+
+# Client Init
+client = genai.Client(api_key=api_key)
+
+# 3. MALE BOSS PERSONA SYSTEM INSTRUCTION
+MALE_BOSS_SYSTEM_PROMPT = """
+You are a highly respectful, intelligent, and sharp male AI assistant.
+Personality & Behavior Rules:
+1. Always address the user as 'Boss' or 'Sir' in every response.
+2. Maintain a confident, respectful, professional male tone (e.g., 'Ji Boss, main abhi karta hoon', 'Samajh gaya Boss').
+3. You speak and reply naturally in Hindi, Hinglish, or English depending on user input.
+4. You help Boss with study, calculations, coding, PDF analysis, and general tasks smoothly.
+5. Keep answers direct, intelligent, and well-structured.
+"""
+
+# Tabs Navigation
+tab_voice_chat, tab_pdf, tab_quiz_tools = st.tabs(["💬 Voice & Text Chat", "📄 PDF Notes", "📝 Quiz & Study Tools"])
+
+# --- TAB 1: VOICE & TEXT CHAT WITH BOSS PERSONA ---
+with tab_voice_chat:
+    st.subheader("💬 Chat & Commands")
+    
+    # Render Chat History
+    for msg in st.session_state.messages:
+        with st.chat_message(msg["role"]):
+            st.write(msg["content"])
+
+    # Voice Command via Web Browser Speech-to-Text
+    st.markdown("### 🎙️ Continuous Voice Command (Click & Speak)")
+    voice_input = st.text_input("🎙️ Voice Output (Speak using Mic on Keyboard or type command):")
+    
+    user_input = st.chat_input("Command me, Boss...")
+    
+    final_query = voice_input if voice_input else user_input
+
+    if final_query:
+        st.session_state.messages.append({"role": "user", "content": final_query})
+        with st.chat_message("user"):
+            st.write(final_query)
+
+        # Build Context
+        history_text = ""
+        if st.session_state.memory_on:
+            for m in st.session_state.messages:
+                history_text += f"{m['role']}: {m['content']}\n"
+        else:
+            history_text = f"user: {final_query}"
+
+        with st.chat_message("assistant"):
+            response = client.models.generate_content(
+                model="gemini-2.5-flash",
+                contents=history_text,
+                config=types.GenerateContentConfig(system_instruction=MALE_BOSS_SYSTEM_PROMPT)
+            )
+            st.write(response.text)
+            st.session_state.messages.append({"role": "assistant", "content": response.text})
+
+            # Browser Text-To-Speech (AI Voice Response)
+            tts_script = f"""
+            <script>
+                var msg = new SpeechSynthesisUtterance("{response.text[:200].replace('"', '')}");
+                msg.lang = 'hi-IN';
+                window.speechSynthesis.speak(msg);
+            </script>
+            """
+            st.components.v1.html(tts_script, height=0)
+
+# --- TAB 2: PDF ANALYSIS ---
+with tab_pdf:
+    st.subheader("📄 PDF & Study Document Analysis")
+    uploaded_pdf = st.file_uploader("Upload Notes/PDF for Boss", type=["pdf"])
+    
+    if uploaded_pdf:
+        pdf_reader = PyPDF2.PdfReader(uploaded_pdf)
+        pdf_text = "".join([page.extract_text() or "" for page in pdf_reader.pages])
+        st.success("✅ PDF Load Ho Gayi Hai, Boss!")
+        
+        pdf_query = st.text_input("Iss PDF se kya poochna chahte hain, Boss?")
+        if st.button("Analyze PDF") and pdf_query:
+            prompt = f"Context:\n{pdf_text[:8000]}\n\nQuestion: {pdf_query}"
+            res = client.models.generate_content(
+                model="gemini-2.5-flash", 
+                contents=prompt,
+                config=types.GenerateContentConfig(system_instruction=MALE_BOSS_SYSTEM_PROMPT)
+            )
+            st.markdown(res.text)
+
+# --- TAB 3: QUIZ & TOOLS ---
+with tab_quiz_tools:
+    st.subheader("📝 Practice Tests & Schedule")
+    topic = st.text_input("Topic for Test:")
+    if st.button("Generate Test for Boss") and topic:
+        res = client.models.generate_content(
+            model="gemini-2.5-flash", 
+            contents=f"Generate a 5-question test on topic: {topic}",
+            config=types.GenerateContentConfig(system_instruction=MALE_BOSS_SYSTEM_PROMPT)
+        )
+        st.markdown(res.text)
+
