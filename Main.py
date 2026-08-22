@@ -1,49 +1,26 @@
 import streamlit as st
 import google.generativeai as genai
 import streamlit.components.v1 as components
-import time
+from PIL import Image
+import io
 
 st.set_page_config(page_title="JARVIS HUD", page_icon="🖥️", layout="wide")
 
-# Futuristic Cyberpunk HUD Styling
+# HUD Styles
 st.markdown("""
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;700&display=swap');
-    
-    .stApp { background-color: #050505; color: #00F2FF; font-family: 'Rajdhani', sans-serif; }
-    
-    /* HUD Data Panels */
-    .data-panel {
-        background: rgba(0, 20, 30, 0.7);
-        border: 1px solid #00F2FF;
-        border-radius: 5px;
-        padding: 15px;
-        box-shadow: 0 0 10px rgba(0, 242, 255, 0.2);
-        margin-bottom: 10px;
-    }
-    
-    .header-text {
-        font-family: 'Orbitron', sans-serif;
-        text-align: center;
-        text-shadow: 0 0 10px #00F2FF;
-        letter-spacing: 5px;
-    }
-    
-    .stTextInput > div > div > input {
-        background: rgba(0, 10, 20, 0.9) !important;
-        border: 1px solid #00F2FF !important;
-        color: #00F2FF !important;
-    }
+    .stApp { background-color: #030811; color: #00F2FF; font-family: 'Rajdhani', sans-serif; }
+    .header-text { font-family: 'Orbitron', sans-serif; text-align: center; color: #00F2FF; text-shadow: 0 0 15px #00F2FF; }
+    .hud-panel { background: rgba(0, 20, 40, 0.6); border: 1px solid #00F2FF; border-radius: 8px; padding: 15px; }
+    .hud-title { font-family: 'Orbitron', sans-serif; color: #00FFAA; border-bottom: 1px solid #00FFAA; margin-bottom: 10px; }
     </style>
 """, unsafe_allow_html=True)
 
-# Header
-st.markdown("<h1 class='header-text'>⚡ J.A.R.V.I.S | DATA ANALYSIS CORE ⚡</h1>", unsafe_allow_html=True)
+st.markdown("<h1 class='header-text'>⚡ J.A.R.V.I.S | MULTIMODAL CORE ⚡</h1>", unsafe_allow_html=True)
 
-# Passcode
-if "authenticated" not in st.session_state:
-    st.session_state.authenticated = False
-
+# Authentication logic
+if "authenticated" not in st.session_state: st.session_state.authenticated = False
 if not st.session_state.authenticated:
     passcode = st.text_input("SYSTEM ACCESS CODE:", type="password")
     if st.button("INITIALIZE"):
@@ -53,53 +30,56 @@ if not st.session_state.authenticated:
     st.stop()
 
 # API Init
-API_KEY = st.secrets.get("GEMINI_API_KEY")
+API_KEY = next((str(st.secrets[k]).strip().strip('"') for k in st.secrets if "gemini" in k.lower() or "api" in k.lower()), None)
 if not API_KEY:
-    st.error("API KEY MISSING!")
+    st.error("⚠️ API Key not found!")
     st.stop()
 genai.configure(api_key=API_KEY)
 
-# Query Handling
-user_query = st.chat_input("Input command, Boss...")
+# --- Sidebar File Upload (Tactical Data Ingestion) ---
+with st.sidebar:
+    st.markdown("### 📡 Tactical Data Ingestion")
+    uploaded_file = st.file_uploader("Upload Image/PDF, Boss...", type=['jpg', 'jpeg', 'png', 'pdf'])
+
+# Voice Logic (Same as before)
+voice_component = """
+<button id="micBtn" onclick="startDictation()" style="background: #00F2FF; border-radius: 30px; padding: 10px 20px; font-weight: bold; cursor: pointer;">🔴 TAP TO SPEAK</button>
+<script>
+function startDictation() {
+    var recognition = new webkitSpeechRecognition();
+    recognition.onresult = function(e) {
+        var transcript = e.results[0][0].transcript;
+        var inputs = window.parent.document.querySelectorAll('input[type="text"]');
+        for(var i=0; i<inputs.length; i++) {
+            if(inputs[i].placeholder.includes("command")) {
+                inputs[i].value = transcript;
+                inputs[i].dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        }
+    };
+    recognition.start();
+}
+</script>
+"""
+components.html(voice_component, height=60)
+
+user_query = st.chat_input("Command or Analyze File, Boss...")
 
 if user_query:
-    with st.spinner("Analyzing Data..."):
-        # The PROMPT Engineering for Breakdown
-        prompt = f"""
-        Analyze '{user_query}' as JARVIS AI. Break it into 3 parts:
-        1. [CORE CONCEPT]: The technical essence.
-        2. [DATA STREAMS]: Detailed facts/breakdown points.
-        3. [SYSTEM STATUS/IMPACT]: Summary or conclusion.
-        Keep it professional, direct, and witty.
-        """
-        
+    with st.spinner("Analyzing Data Stream..."):
         model = genai.GenerativeModel('gemini-1.5-flash')
-        response = model.generate_content(prompt)
-        text = response.text
         
-        # Simple parsing based on sections
-        parts = text.split("2. [DATA STREAMS]:")
-        core = parts[0].replace("1. [CORE CONCEPT]:", "")
-        rest = parts[1].split("3. [SYSTEM STATUS/IMPACT]:")
-        data_streams = rest[0]
-        impact = rest[1]
-
-        # HUD LAYOUT
-        st.success("Analysis Complete")
-        col1, col2, col3 = st.columns(3)
+        # Prepare inputs
+        inputs = [user_query]
+        if uploaded_file:
+            if uploaded_file.type.startswith('image'):
+                img = Image.open(uploaded_file)
+                inputs.append(img)
+            else:
+                inputs.append(f"File attached: {uploaded_file.name}. Please process the content.")
         
-        with col1:
-            st.markdown("<div class='data-panel'><h3>CORE CONCEPT</h3>" + core + "</div>", unsafe_allow_html=True)
-        with col2:
-            st.markdown("<div class='data-panel'><h3>DATA STREAMS</h3>" + data_streams + "</div>", unsafe_allow_html=True)
-        with col3:
-            st.markdown("<div class='data-panel'><h3>IMPACT</h3>" + impact + "</div>", unsafe_allow_html=True)
-
-        # Voice output
-        last_reply = text.replace("'", "\\'").replace("\n", " ")
-        components.html(f"""<script>
-            var msg = new SpeechSynthesisUtterance('{last_reply[:300]}...');
-            msg.pitch = 0.7;
-            window.speechSynthesis.speak(msg);
-        </script>""", height=0)
+        response = model.generate_content(inputs)
+        
+        # Display results in HUD
+        st.markdown(f"<div class='hud-panel'><div class='hud-title'>ANALYSIS REPORT</div>{response.text}</div>", unsafe_allow_html=True)
         
