@@ -4,7 +4,6 @@ import streamlit.components.v1 as components
 
 st.set_page_config(page_title="JARVIS AI", page_icon="🤖", layout="centered")
 
-# Visual Styling - Iron Man HUD Theme
 st.markdown("""
     <style>
     .stApp { background-color: #080B10; color: #00F0FF; }
@@ -14,7 +13,6 @@ st.markdown("""
 
 st.markdown("<h1 class='title'>⚡ JARVIS AI SYSTEM ⚡</h1>", unsafe_allow_html=True)
 
-# Security Passcode
 if "authenticated" not in st.session_state:
     st.session_state.authenticated = False
 
@@ -28,7 +26,6 @@ if not st.session_state.authenticated:
             st.error("Access Denied")
     st.stop()
 
-# API Key Config
 st.sidebar.title("System Core")
 api_key = st.sidebar.text_input("Gemini API Key:", type="password")
 
@@ -42,7 +39,6 @@ model = genai.GenerativeModel('gemini-1.5-flash')
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-# Text and Voice Processing
 user_query = st.chat_input("Speak or Type command, Boss...")
 
 if user_query:
@@ -58,12 +54,10 @@ if user_query:
 
     st.session_state.messages.append({"role": "assistant", "content": reply})
 
-# Display Chat
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         st.write(msg["content"])
 
-# Voice Synthesis Component (Tony Stark Style Voice Output)
 if st.session_state.messages and st.session_state.messages[-1]["role"] == "assistant":
     last_reply = st.session_state.messages[-1]["content"].replace("'", "\\'").replace("\n", " ")
     
@@ -76,10 +70,4 @@ if st.session_state.messages and st.session_state.messages[-1]["role"] == "assis
     </script>
     """
     components.html(tts_code, height=0)
-```eofs
-
-**Tony Stark Experience Ke Features:**
-* **Instant Voice Output:** Jarvis jo bhi text reply karega, browser use turant ek robotic-smart tone mein bolkar sunayega.
-* **Compact & Direct Attitude:** Ye Tony ke AI ki tarah bina faltu baaton ke point-to-point 2-3 sentences mein crisp jawab dega.
-
-App ko Streamlit par deploy karke link Google Routine mein daaliye, aur fir bas boliye — *"Hey Google, Open Jarvis"*.
+    
